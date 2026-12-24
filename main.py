@@ -1,22 +1,78 @@
-"""Write the Santal-inspired formula to /output/entry.txt (<=1000 chars)."""
+"""Santal-inspired kitchen perfumery: render the formula to /output/entry.txt.
+
+The recipe is data, not a blob: notes are (name, grams) per layer, the
+renderer builds the judged text from them, and main() asserts the
+concentrate totals exactly 10.00 g and the text fits the 1000-char gate
+before anything is written.
+"""
 import os
 
-FORMULA = "SANTAL-INSPIRED FORMULA (10.00 g concentrate)\nTop: FCF bergamot oil 0.45 g; cardamom oil 0.35 g; pink pepper oil 0.10 g.\nHeart: alpha-isomethyl ionone 0.70 g; Hedione 1.00 g; Iso E Super 2.20 g; cypriol oil 0.15 g.\nBase: Ebanol 0.90 g; Australian sandalwood oil 0.80 g; Javanol 0.55 g; Virginia cedarwood oil 0.45 g; ambroxan 0.35 g; Cashmeran 0.30 g; ethylene brassylate 0.70 g; rectified birch tar 0.05 g; dipropylene glycol 0.95 g.\nTotal: 10.00 g. Dilute in 40.00 g perfumer's alcohol (20% parfum, 50 g).\nMethod: weigh base, heart, then top into amber glass; stir until ambroxan dissolves. Add alcohol, cap, shake. Macerate 3-4 weeks dark and cool, shaking weekly; rest 48 h, then bottle. Dry-down: creamy sandalwood, dry cedar, soft leather, clean musk.\nSafety: never wear concentrate. Patch-test finished spray on inner elbow; wait 24-48 h and stop if irritation occurs. Keep from eyes, flames and children; check current IFRA limits before selling or gifting."
+# (ingredient, grams) -- a creamy sandalwood core (Ebanol/Javanol/sandalwood)
+# dried out with cedar and leather, lifted by cardamom and violet-iris.
+LAYERS = [
+    ("Top", [
+        ("FCF bergamot oil", 0.40),
+        ("cardamom oil", 0.35),
+        ("pink pepper oil", 0.10),
+        ("violet leaf absolute 10% in DPG", 0.05),
+    ]),
+    ("Heart", [
+        ("alpha-isomethyl ionone", 0.70),
+        ("Hedione", 1.00),
+        ("Iso E Super", 2.20),
+        ("cypriol oil", 0.15),
+    ]),
+    ("Base", [
+        ("Ebanol", 0.90),
+        ("Australian sandalwood oil", 0.80),
+        ("Javanol", 0.55),
+        ("Virginia cedarwood oil", 0.45),
+        ("ambroxan", 0.35),
+        ("Cashmeran", 0.30),
+        ("ethylene brassylate", 0.70),
+        ("rectified birch tar", 0.05),
+        ("dipropylene glycol", 0.95),
+    ]),
+]
 
-# gram weights in the order they appear in the formula
-WEIGHTS = [0.45, 0.35, 0.10,          # top
-           0.70, 1.00, 2.20, 0.15,    # heart
-           0.90, 0.80, 0.55, 0.45, 0.35, 0.30, 0.70, 0.05, 0.95]  # base
+ALCOHOL_G = 40.00  # 10 g concentrate + 40 g alcohol = 20% parfum, 50 g
+
+
+def render():
+    total = sum(g for _, notes in LAYERS for _, g in notes)
+    lines = [f"SANTAL-INSPIRED FORMULA ({total:.2f} g concentrate)"]
+    for layer, notes in LAYERS:
+        lines.append(layer + ": " + "; ".join(f"{n} {g:.2f} g" for n, g in notes) + ".")
+    lines.append(
+        f"Total: {total:.2f} g. Dilute in {ALCOHOL_G:.2f} g perfumer's alcohol "
+        f"(20% parfum, {total + ALCOHOL_G:.0f} g)."
+    )
+    lines.append(
+        "Method: on a 0.01 g scale, weigh base, heart, then top into amber "
+        "glass; stir till ambroxan dissolves. Add alcohol, cap, shake. "
+        "Macerate 3-4 weeks dark/cool, shaking weekly; rest 48 h, bottle. "
+        "Dry-down: creamy sandalwood, dry cedar, soft leather, clean musk."
+    )
+    lines.append(
+        "Safety: never wear concentrate. Patch-test finished spray on inner "
+        "elbow; wait 24-48 h, stop if irritated. Keep from eyes, flames, "
+        "children; check IFRA limits before selling/gifting."
+    )
+    return "\n".join(lines)
+
 
 def main():
-    assert abs(sum(WEIGHTS) - 10.00) < 1e-9, sum(WEIGHTS)
-    assert 1 <= len(FORMULA) <= 1000, len(FORMULA)
+    total = sum(g for _, notes in LAYERS for _, g in notes)
+    assert abs(total - 10.00) < 1e-9, total
+    text = render()
+    assert 1 <= len(text) <= 1000, len(text)
     out_dir = "/output" if os.path.isdir("/output") else os.path.join(os.getcwd(), "output")
     os.makedirs(out_dir, exist_ok=True)
     dst = os.path.join(out_dir, "entry.txt")
     with open(dst, "w", encoding="utf-8") as f:
-        f.write(FORMULA + "\n")
-    print(dst, len(FORMULA), "chars; concentrate", round(sum(WEIGHTS), 2), "g")
+        f.write(text + "\n")
+    print(dst, len(text), "chars; concentrate", round(total, 2), "g")
+
 
 if __name__ == "__main__":
     main()
